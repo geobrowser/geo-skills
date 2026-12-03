@@ -18,6 +18,21 @@ test("geo-pages declares its name and points lookups at geo-query", async () => 
   assert.match(skill, /graph:\/\/new\//);
 });
 
+test("geo-pages carries the app's writing guide, checklist and citation forms", async () => {
+  const skill = await readFile(resolve(pagesRoot, "SKILL.md"), "utf8");
+  const reference = await readFile(resolve(pagesRoot, "reference.md"), "utf8");
+
+  assert.match(skill, /^## Writing the page$/m);
+  assert.match(skill, /^## Before you hand it back$/m);
+  assert.match(skill, /600 to 1,200 words/);
+  assert.ok(skill.includes("[^](@"), "SKILL.md does not show the [^](@name) citation");
+  assert.ok(
+    skill.includes("examples/datacenters-water-v2.mdoc"),
+    "SKILL.md does not recommend the v2 example",
+  );
+  assert.match(reference, /^## Citations$/m);
+});
+
 test("geo-pages documents every link form", async () => {
   const reference = await readFile(resolve(pagesRoot, "reference.md"), "utf8");
 

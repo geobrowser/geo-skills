@@ -2,11 +2,12 @@
 
 Deep reference for writing Geo Explainer pages. Start with `SKILL.md`; come here for exact attributes, query syntax and validator messages. All data lookups (search, values per space, claims and stance) are in the [`geo-query`](../geo-query/SKILL.md) skill.
 
-Explainer pages are a prototype on a Geo preview build behind the **Explainer pages** feature flag. The user creates an Explainer, pastes the source into the editor, reviews and publishes it. The page type and content property are placeholders that will change: never write page data with `geo-publish` and never hardcode their ids. The format is still settling (citations change next); the editor's checks are authoritative.
+Explainer pages are a prototype on a Geo preview build behind the **Explainer pages** feature flag. The user creates an Explainer, pastes the source into the editor, reviews and publishes it. The page type and content property are placeholders that will change: never write page data with `geo-publish` and never hardcode their ids. The format is still settling; the editor's checks are authoritative.
 
 ## Contents
 
 - Link forms
+- Citations
 - Links table
 - Front matter
 - Tag reference (generated)
@@ -19,19 +20,38 @@ Explainer pages are a prototype on a Geo preview build behind the **Explainer pa
 
 ## Link forms
 
-| Kind       | Canonical form                         | Aliases (also accepted)          | In the body                                                                    |
-| ---------- | -------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------ |
-| Entity     | `graph://ID` or `graph://ID?s=SPACE`   | `geo:ID`, `geo:ID@SPACE`         | `[label](@name)`: link, hover card, space                                      |
-| Space      | `graph://space/ID`                     | `geo:space/ID`                   | `[label](@name)`: space link                                                   |
-| Claim      | `graph://claim/ID`                     | `geo:claim/ID`                   | `[the words](@name)`: words plus a numbered cite                               |
-| Fact       | `graph://fact/ENTITY/PROPERTY?s=SPACE` | `geo:fact/ENTITY/PROPERTY@SPACE` | `[](@name)` shows the value; `[label](@name)` shows your words, value on hover |
-| New entity | `graph://new/slug`                     | `geo:new:slug`                   | `[Name](graph://new/slug)`: a "new" chip                                       |
+| Kind       | Canonical form                         | Aliases (also accepted)          | In the body                                                                   |
+| ---------- | -------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
+| Entity     | `graph://ID` or `graph://ID?s=SPACE`   | `geo:ID`, `geo:ID@SPACE`         | `[label](@name)`: link, hover card, space                                     |
+| Space      | `graph://space/ID`                     | `geo:space/ID`                   | `[label](@name)`: space link                                                  |
+| Claim      | `graph://claim/ID`                     | `geo:claim/ID`                   | `[the words](@name)`: words plus a citation number                            |
+| Fact       | `graph://fact/ENTITY/PROPERTY?s=SPACE` | `geo:fact/ENTITY/PROPERTY@SPACE` | `[](@name)` shows the value; `[label](@name)` shows your words; both numbered |
+| New entity | `graph://new/slug`                     | `geo:new:slug`                   | `[Name](graph://new/slug)`: a "new" chip                                      |
 
 - Ids are 32 hex characters. Dashed ids are accepted and normalized to dashless lowercase; write them dashless.
 - `?s=SPACE` (or `@SPACE`) pins the space on entity and fact links. On claim, space and new links a pin has no effect.
 - A slug for a new entity is lowercase letters, digits and `-` (`acme-robotics`).
 - Block tags and attributes take `"@name"`, a `graph://` link or a bare id. Attributes that hold references: `entity`, `claim`, `of`, `space`, `fact`, and inside queries `to`, `row`, `types`, `type`, `property`, `relation`, `from`. A claim link is accepted where an entity is expected and the other way round; a space link only where a space is expected.
 - `https://` links are ordinary web links.
+
+## Citations
+
+Which links are numbered citations, as the app decides it:
+
+| Link or block                                    | Citation?                     |
+| ------------------------------------------------ | ----------------------------- |
+| Claim link `[words](@claim)` or `[](@claim)`     | always                        |
+| Fact link `[](@fact)` or `[label](@fact)`        | always                        |
+| `claim-card`, `fact-card`, `stat fact="@fact"`   | always                        |
+| Any entity, space, claim or fact as `[^](@name)` | always; shows only the number |
+| Entity or space link with a label                | no: a link with a hover card  |
+| `graph://new/slug`, with any label               | no                            |
+
+- Numbers follow first use, reading the page from top to bottom (inside a block: its text first, then the block's own claim or fact). A repeat keeps its first number, so citing the same source twice shows the same number.
+- Hover, focus or tap on a number opens a popover with what it points to; the number links to its entry in the references block.
+- `[^](@name)` goes right after the sentence it supports, outside the punctuation: `…in 2023.[^](@lbnl)`. It works anywhere links do: prose, `intro`, stat and card bodies, captions, table cells.
+- Use `[^]` for the paper, report, dataset, organization or person a sentence comes from, instead of "according to a 2024 report by…".
+- `{% references /%}` lists every citation once, numbered, with its space and a link back to its first use; then publication sources from `{% sources %}`; then everything else linked, grouped by space. A page has one such block; put it last.
 
 ## Links table
 
@@ -94,7 +114,7 @@ Other keys under `card` or `card.stat` are warnings. Card problems never block t
 
 ## Tag reference (generated)
 
-Generated from the app's runtime schema (the same text the editor's "Copy prompt for your AI" button produces). "Body" says what goes between the opening and closing tag. The list is verbatim except for backticks around one `expr` example, so Markdown does not read its `*` as emphasis.
+Generated from the app's runtime schema (the same text the editor's "Copy prompt for your AI" button produces), regenerated December 2026 after numbered citations landed. "Body" says what goes between the opening and closing tag. The list is verbatim except for backticks around one `expr` example, so Markdown does not read its `*` as emphasis.
 
 - `band` "light|muted|dark": Full-bleed horizontal band. tone: light (white) | muted (pale blue-grey) | dark (navy, text turns light). Body: tags and prose.
 - `section` "title": Titled section. intro is markdown (kept to ~70ch). accent = color of a bar down the left (e.g. "orange" for a warning section). rule = 2px rule under the title. Attributes: intro, accent, rule (true|false). Body: tags and prose.
