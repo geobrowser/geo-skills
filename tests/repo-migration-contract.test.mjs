@@ -8,7 +8,7 @@ const repositoryRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const publishPackagePath = resolve(repositoryRoot, "geo-publish/package.json");
 const querySkillPath = resolve(repositoryRoot, "geo-query/SKILL.md");
 const queryReferencePath = resolve(repositoryRoot, "geo-query/reference.md");
-const sourceExtensions = new Set([".js", ".jsx", ".md", ".mjs", ".ts", ".tsx"]);
+const sourceExtensions = new Set([".js", ".jsx", ".md", ".mdoc", ".mjs", ".ts", ".tsx"]);
 
 const forbiddenPatterns = [
   ["old testnet API hostname", /testnet-api\.geobrowser\.io/],
@@ -63,6 +63,7 @@ test("active sources contain no forbidden pre-v0.20 migration patterns", async (
     resolve(repositoryRoot, "CONTRIBUTING.md"),
     ...(await collectSourceFiles(resolve(repositoryRoot, "geo-query"))),
     ...(await collectSourceFiles(resolve(repositoryRoot, "geo-publish"))),
+    ...(await collectSourceFiles(resolve(repositoryRoot, "geo-pages"))),
   ];
   const violations = [];
 
