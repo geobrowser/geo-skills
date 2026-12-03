@@ -79,6 +79,8 @@ type Relation {
 - `relationsConnection(filter, first, offset, after, ...)` — cursor-paginated relations.
 - `values(filter, first, offset)` — flat array of values. **Capped at offset 1000.**
 - `valuesConnection(filter, first, offset, after, ...)` — cursor-paginated values.
+- `search(query, spaceId, first, offset, filter)`: relevance-ranked text search across spaces (or in one with `spaceId`). Flat array; `filter` is an `EntityFilter`.
+- `spaces(filter, first, offset)`: flat list of spaces, e.g. `filter: { id: { in: [...] } }` to name a batch of space IDs.
 
 ### `entities` / `entitiesConnection` args
 
@@ -235,6 +237,281 @@ nothing but a few more requests.
 politely. A sweep that completes in 50 small requests is better for everyone than
 one that dies on request 1 at `first: 1000` and retries forever.
 
+## Claims: for and against
+
+A claim is an entity with the Claim type (`96f859efa1ca4b229372c86ad58b694b`). Stance between claims is stored as ordinary relations, in two conventions. Read both when you want the full picture:
+
+| Relation type        | ID                                 | Direction                                          |
+| -------------------- | ---------------------------------- | -------------------------------------------------- |
+| Supports             | `81faa4adafad4009b1061374c1219f04` | evidence claim -> the claim it supports            |
+| Opposes              | `71d1bcd5f1cf487fb9a3c7b1d53803eb` | evidence claim -> the claim it opposes             |
+| Addresses            | `7115a43dcac347b8b036aa113c6ad1b0` | on the subject, but a reason neither way           |
+| Supporting arguments | `1dc6a843458848198e7a6e672268f811` | claim -> a claim that argues for it (reverse edge) |
+| Opposing arguments   | `4e6ec5d14292498a84e5f607ca1a08ce` | claim -> a claim that argues against it            |
+
+So "what supports claim X" is the union of X's **incoming** `Supports` (`backlinks`) and X's **outgoing** `Supporting arguments` (`relations`); likewise for opposing. "What does X argue for" is X's outgoing `Supports` / `Opposes`. Debate motions mostly collect incoming `Supports` / `Opposes`; hand-built argument maps mostly use `Supporting arguments` / `Opposing arguments`.
+
+### Find claims
+
+```graphql
+# By name text, scoped to one space (drop spaceId to search every space)
+{
+  entities(
+    typeId: "96f859efa1ca4b229372c86ad58b694b"
+    spaceId: "41e851610e13a19441c4d980f2f2ce6b"
+    filter: { name: { includesInsensitive: "slow down AI" } }
+    first: 20
+  ) {
+    id
+    name
+    spaceIds
+  }
+}
+
+# Relevance-ranked search across spaces; add spaceId to scope it
+{
+  search(
+    query: "AI-driven change"
+    first: 10
+    filter: { typeIds: { anyEqualTo: "96f859efa1ca4b229372c86ad58b694b" } }
+  ) {
+    id
+    name
+    spaceIds
+  }
+}
+```
+
+There are hundreds of thousands of claims, so always pass a name filter or `search` text, and keep `first` small. `spaceIds` on each hit says where the claim lives; `types` can list Claim once per space.
+
+### A claim with what supports and opposes it
+
+Filter every nested list by relation type (cheap, see _Cost multiplies with nesting_) and read `totalCount` for the counts. Keep nested `first` small and page with `relationsConnection` when you need every row:
+
+```graphql
+{
+  entity(id: "ed48e8dbff16d49a395b68cc5b9dff83") {
+    id
+    name
+    spaceIds
+    # what this claim argues for / against
+    supports: relations(filter: { typeId: { is: "81faa4adafad4009b1061374c1219f04" } }, first: 20) {
+      totalCount
+      nodes {
+        spaceId
+        toEntity {
+          id
+          name
+        }
+      }
+    }
+    opposes: relations(filter: { typeId: { is: "71d1bcd5f1cf487fb9a3c7b1d53803eb" } }, first: 20) {
+      totalCount
+      nodes {
+        spaceId
+        toEntity {
+          id
+          name
+        }
+      }
+    }
+    # claims that support / oppose this one
+    supportedBy: backlinks(
+      filter: { typeId: { is: "81faa4adafad4009b1061374c1219f04" } }
+      first: 20
+    ) {
+      totalCount
+      nodes {
+        spaceId
+        fromEntity {
+          id
+          name
+        }
+      }
+    }
+    opposedBy: backlinks(
+      filter: { typeId: { is: "71d1bcd5f1cf487fb9a3c7b1d53803eb" } }
+      first: 20
+    ) {
+      totalCount
+      nodes {
+        spaceId
+        fromEntity {
+          id
+          name
+        }
+      }
+    }
+    # the reverse-edge convention
+    supportingArguments: relations(
+      filter: { typeId: { is: "1dc6a843458848198e7a6e672268f811" } }
+      first: 20
+    ) {
+      totalCount
+      nodes {
+        spaceId
+        toEntity {
+          id
+          name
+        }
+      }
+    }
+    opposingArguments: relations(
+      filter: { typeId: { is: "4e6ec5d14292498a84e5f607ca1a08ce" } }
+      first: 20
+    ) {
+      totalCount
+      nodes {
+        spaceId
+        toEntity {
+          id
+          name
+        }
+      }
+    }
+  }
+}
+```
+
+Counts for a list of claims: the same filtered `backlinks { totalCount }` on an `entities` page of 20 to 100 claims. Do not select `nodes` there.
+
+To page all supporters of a busy motion (some have 100+), query the relations directly:
+
+```graphql
+{
+  relationsConnection(
+    filter: {
+      typeId: { is: "81faa4adafad4009b1061374c1219f04" }
+      toEntityId: { is: "269127878f5d5367f4de9601be12346b" }
+    }
+    first: 100
+  ) {
+    totalCount
+    nodes {
+      spaceId
+      fromEntity {
+        id
+        name
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+```
+
+Add `spaceId: { is: "..." }` to any of these filters to read only one space's view.
+
+### Does claim A support or oppose claim B?
+
+Check both conventions: A's outgoing stance edge to B, and B's outgoing argument edge to A.
+
+```graphql
+{
+  direct: relations(
+    filter: {
+      fromEntityId: { is: "A_ID" }
+      toEntityId: { is: "B_ID" }
+      typeId: {
+        in: [
+          "81faa4adafad4009b1061374c1219f04"
+          "71d1bcd5f1cf487fb9a3c7b1d53803eb"
+          "7115a43dcac347b8b036aa113c6ad1b0"
+        ]
+      }
+    }
+    first: 10
+  ) {
+    spaceId
+    type {
+      id
+      name
+    }
+  }
+  reverse: relations(
+    filter: {
+      fromEntityId: { is: "B_ID" }
+      toEntityId: { is: "A_ID" }
+      typeId: { in: ["1dc6a843458848198e7a6e672268f811", "4e6ec5d14292498a84e5f607ca1a08ce"] }
+    }
+    first: 10
+  ) {
+    spaceId
+    type {
+      id
+      name
+    }
+  }
+}
+```
+
+Both empty means Geo records no stance between the two. See `examples/claims-for-against.md` for a worked run.
+
+## Which spaces hold a fact
+
+An entity can live in several spaces, and each space holds its own values and relations for it. Every `Value` and `Relation` row carries `spaceId`, so filter to one property and group by `spaceId` to see the value per space:
+
+```graphql
+{
+  entity(id: "269127878f5d5367f4de9601be12346b") {
+    spaceIds
+    values(
+      filter: {
+        propertyId: { in: ["a126ca530c8e48d5b88882c734c38935", "9b1f76ff9711404c861e59dc3fa7d037"] }
+      }
+    ) {
+      nodes {
+        spaceId
+        propertyId
+        text
+      }
+    }
+  }
+}
+```
+
+Here Name is set in both spaces, but Description exists only in `8a4955bcd9d0fc0d8613f17f01de3b9f`. A property with no row in a space has no value there; differing rows are that space's disagreement. Relation-valued properties work the same way with `relations(filter: { typeId: { is: PROPERTY_ID } })`, grouping `toEntity` by `spaceId`.
+
+The same rows are available without the entity wrapper, which also pages:
+
+```graphql
+{
+  valuesConnection(
+    filter: {
+      entityId: { is: "ed48e8dbff16d49a395b68cc5b9dff83" }
+      propertyId: { is: "a126ca530c8e48d5b88882c734c38935" }
+    }
+    first: 20
+  ) {
+    totalCount
+    nodes {
+      spaceId
+      text
+    }
+  }
+}
+```
+
+To name the spaces from `spaceIds` (or from each row's `spaceId`), batch them:
+
+```graphql
+{
+  spaces(
+    filter: { id: { in: ["41e851610e13a19441c4d980f2f2ce6b", "941964642f4d3e70ef48f54a3915277d"] } }
+  ) {
+    id
+    type
+    topic {
+      name
+    }
+  }
+}
+```
+
+Personal spaces often have no `topic`; fall back to the ID.
+
 ## Filter grammar
 
 ### UUIDFilter
@@ -341,6 +618,26 @@ Only name a space after verifying that `space(id: ...) { topic { name } }` retur
 | Person     | `7ed45f2bc48b419e8e4664d5ff680b0d` |
 | Project    | `484a18c5030a499cb0f2ef588ff16d50` |
 | News story | `e550fe517e904b2c8fffdf13408f5634` |
+
+### Claims and stance relations
+
+All confirmed on testnet. `ContentIds` in `@geoprotocol/geo-sdk@0.20.1` exports `CLAIM_TYPE`, `SUPPORTING_ARGUMENTS_PROPERTY` and `OPPOSING_ARGUMENTS_PROPERTY`; Supports, Opposes and Addresses have no SDK export.
+
+| Name                          | ID                                 |
+| ----------------------------- | ---------------------------------- |
+| Claim (type)                  | `96f859efa1ca4b229372c86ad58b694b` |
+| Supports (relation)           | `81faa4adafad4009b1061374c1219f04` |
+| Opposes (relation)            | `71d1bcd5f1cf487fb9a3c7b1d53803eb` |
+| Addresses (relation)          | `7115a43dcac347b8b036aa113c6ad1b0` |
+| Supporting arguments (rel.)   | `1dc6a843458848198e7a6e672268f811` |
+| Opposing arguments (relation) | `4e6ec5d14292498a84e5f607ca1a08ce` |
+
+### Core properties
+
+| Name        | ID                                 | SDK export                       |
+| ----------- | ---------------------------------- | -------------------------------- |
+| Name        | `a126ca530c8e48d5b88882c734c38935` | `SystemIds.NAME_PROPERTY`        |
+| Description | `9b1f76ff9711404c861e59dc3fa7d037` | `SystemIds.DESCRIPTION_PROPERTY` |
 
 ### Rich entity fixture
 

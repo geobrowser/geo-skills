@@ -1,6 +1,6 @@
 ---
 name: geo-query
-description: Query the Geo knowledge graph via GraphQL. Use when looking up entities, searching by type, exploring relations, discovering schemas, or inspecting entity properties. Triggers on "look up", "find entity", "query geo", "search the graph", "what type is", "show me relations", "get entity".
+description: Query the Geo knowledge graph via GraphQL. Use when looking up entities, searching by type, exploring relations, discovering schemas, inspecting entity properties, finding claims and their supporting and opposing evidence, or checking which spaces hold a fact. Triggers on "look up", "find entity", "query geo", "search the graph", "what type is", "show me relations", "get entity", "find claims", "what supports this claim", "what opposes", "for and against", "which spaces say".
 metadata:
   author: geobrowser
   version: "0.1.0"
@@ -19,6 +19,7 @@ Use this skill when the user wants to:
 - Explore what properties and relations an entity has.
 - Discover the schema for an unfamiliar entity type before publishing.
 - Find type, property, or relation type IDs.
+- Find claims and what supports or opposes them, or see which spaces hold a value.
 
 ## API basics
 
@@ -351,6 +352,49 @@ See `examples/discover-schema.md` for an end-to-end walkthrough.
 
 For relation types, inspect an entity that uses them — the `type { id name }` field on a relation gives you the ID.
 
+## Claims: for and against (compact)
+
+A claim has the Claim type `96f859efa1ca4b229372c86ad58b694b`. Find one with `search(query: "...", filter: { typeIds: { anyEqualTo: CLAIM } })` or `entities(typeId: CLAIM, spaceId: ..., filter: { name: { includesInsensitive: "..." } })`. Stance is plain relations:
+
+- **Supports** `81faa4adafad4009b1061374c1219f04` / **Opposes** `71d1bcd5f1cf487fb9a3c7b1d53803eb`: evidence claim -> target claim. Read the target's `backlinks` for what supports/opposes it, the claim's `relations` for what it argues for.
+- **Supporting arguments** `1dc6a843458848198e7a6e672268f811` / **Opposing arguments** `4e6ec5d14292498a84e5f607ca1a08ce`: the reverse edge, claim -> its argument. Include these for the full picture.
+
+```graphql
+{
+  entity(id: "ed48e8dbff16d49a395b68cc5b9dff83") {
+    name
+    supportedBy: backlinks(
+      filter: { typeId: { is: "81faa4adafad4009b1061374c1219f04" } }
+      first: 20
+    ) {
+      totalCount
+      nodes {
+        spaceId
+        fromEntity {
+          id
+          name
+        }
+      }
+    }
+    opposedBy: backlinks(
+      filter: { typeId: { is: "71d1bcd5f1cf487fb9a3c7b1d53803eb" } }
+      first: 20
+    ) {
+      totalCount
+      nodes {
+        spaceId
+        fromEntity {
+          id
+          name
+        }
+      }
+    }
+  }
+}
+```
+
+Always filter nested `relations`/`backlinks` by `typeId` (gotcha 9). Every value and relation row has a `spaceId`: filter `values` to one `propertyId` to see that fact per space. Full patterns (both directions, pair checks, value per space): `reference.md` _Claims: for and against_ and _Which spaces hold a fact_; worked run: `examples/claims-for-against.md`.
+
 ## Well-known IDs
 
 Prefer the SDK's exported constants where possible:
@@ -371,8 +415,9 @@ Current raw IDs for direct GraphQL queries:
 | Person          | `7ed45f2bc48b419e8e4664d5ff680b0d` |
 | Project         | `484a18c5030a499cb0f2ef588ff16d50` |
 | News story      | `e550fe517e904b2c8fffdf13408f5634` |
+| Claim           | `96f859efa1ca4b229372c86ad58b694b` |
 
-Well-known space IDs and additional type IDs live in `reference.md`.
+Well-known space IDs, claim stance relation IDs, and additional type IDs live in `reference.md`.
 
 ## curl sanity check
 
@@ -400,3 +445,4 @@ curl -s --compressed 'https://api-testnet.geobrowser.io/graphql' \
 - `examples/lookup-entity.md` — walk through a single-entity fetch and what the shape looks like.
 - `examples/paginate-list.md` — cursor pagination example with totalCount.
 - `examples/discover-schema.md` — the schema-discovery workflow in practice.
+- `examples/claims-for-against.md`: find a claim and read its supporting and opposing claims.
