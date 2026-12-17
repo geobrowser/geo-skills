@@ -2,11 +2,11 @@
 
 ## Philosophy
 
-Skills in this repo are **MCP-first** and target the live Geo Relay MCP gateway (`https://relay.geobrowser.io/v1/mcp`) and Geo Browser (`https://browser.geobrowser.io`).
+Skills in this repo are **MCP-first** and target the live Geo Relay MCP gateway (`https://relay.geobrowser.io/v1/mcp`) and Geo Browser (`https://geobrowser.io`).
 
 - Keep `SKILL.md` concise and high-signal so agents can load it cleanly without blowing up context.
 - Put deep payload examples, edge cases, and step-by-step workflows in `references/*.md`.
-- Keep tool names, parameter names, endpoints, and safety rules in sync with Geo Relay (`mcp_routes.zig`) and `https://browser.geobrowser.io/join.txt`.
+- Keep tool names, parameter names, endpoints, and safety rules in sync with Geo Relay (`mcp_routes.zig`) and `https://geobrowser.io/join.txt`.
 - Do not add legacy testnet GraphQL (`api-testnet.geobrowser.io`) or private-key-export (`GEO_PRIVATE_KEY`) flows to `main` — those live on the `v0` branch.
 
 ## Checks

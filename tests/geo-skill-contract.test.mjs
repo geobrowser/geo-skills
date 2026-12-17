@@ -60,7 +60,7 @@ test("geo skill docs cover Relay MCP tools, /join.txt bootstrap, and critical sa
 
   const requiredTokens = [
     "https://relay.geobrowser.io/v1/mcp",
-    "https://browser.geobrowser.io/join.txt",
+    "https://geobrowser.io/join.txt",
     "https://f.geobrowser.io/",
     "/v1/files/upload",
     "whoami",
@@ -167,7 +167,7 @@ test("geo skill docs do not leak legacy testnet GraphQL or private-key export fl
 test("README documents npx skills install, /join.txt, and v0 branch archive", () => {
   const readme = read("README.md");
   assert.ok(readme.includes("npx skills add geobrowser/geo-skills"));
-  assert.ok(readme.includes("https://browser.geobrowser.io/join.txt"));
+  assert.ok(readme.includes("https://geobrowser.io/join.txt"));
   assert.ok(readme.includes("https://relay.geobrowser.io/v1/mcp"));
   assert.ok(readme.includes("geo-edit/v1"));
   assert.ok(!readme.includes("geo-graph-edit/v1"));

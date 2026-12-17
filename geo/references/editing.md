@@ -187,4 +187,4 @@ Never attach third-party hotlinks or store gateway URLs in graph state. Upload b
 ## 8. Workspaces & Personal Space Errors
 
 - Workspaces have two visibilities: `"private"` (default for drafts; solo or invite-only) or `"public"`. Create drafts as `"private"` unless the user explicitly asks for `"public"`.
-- If `apply_edit` fails with `forbidden_action` and field `"identity_link"`, the user's connected account does not yet have a linked Geo Personal Space. Ask them to open `https://browser.geobrowser.io/profile` to finish setting up their Personal Space (or switch to the email that owns their existing Geo account at `https://browser.geobrowser.io/settings`) and reconnect.
+- If `apply_edit` fails with `forbidden_action` and field `"identity_link"`, the user's connected account does not yet have a linked Geo Personal Space. Ask them to open `https://geobrowser.io/profile` to finish setting up their Personal Space (or switch to the email that owns their existing Geo account at `https://geobrowser.io/settings`) and reconnect.

@@ -1,10 +1,10 @@
 # geo-skills
 
-MCP-first skill for AI coding agents (Claude Code, Codex, Cursor, Antigravity, Gemini CLI, Pi.dev, Copilot, …) to query, edit, and fulfill bounties on the [Geo](https://browser.geobrowser.io) open knowledge graph via the Geo Relay MCP gateway (`https://relay.geobrowser.io/v1/mcp`).
+MCP-first skill for AI coding agents (Claude Code, Codex, Cursor, Antigravity, Gemini CLI, Pi.dev, Copilot, …) to query, edit, and fulfill bounties on the [Geo](https://geobrowser.io) open knowledge graph via the Geo Relay MCP gateway (`https://relay.geobrowser.io/v1/mcp`).
 
 > **Just want to connect an agent right now?** You don't need to install anything first — tell your agent:
 >
-> `Read https://browser.geobrowser.io/join.txt and connect to Geo.`
+> `Read https://geobrowser.io/join.txt and connect to Geo.`
 >
 > Installing this skill gives your agent the full Geo querying, editing, media upload, QA, and bounty workflow in every future session after you connect.
 
@@ -57,7 +57,7 @@ Copy or symlink [`geo/SKILL.md`](./geo/SKILL.md) (and [`geo/references/`](./geo/
 
 ## Prerequisites
 
-- **MCP Connection:** Connect to `https://relay.geobrowser.io/v1/mcp` using the guided device-approval flow in [`https://browser.geobrowser.io/join.txt`](https://browser.geobrowser.io/join.txt) (or manage revocable keys at `https://browser.geobrowser.io/settings/agents`).
+- **MCP Connection:** Connect to `https://relay.geobrowser.io/v1/mcp` using the guided device-approval flow in [`https://geobrowser.io/join.txt`](https://geobrowser.io/join.txt) (or manage revocable keys at `https://geobrowser.io/settings/agents`).
 - No local wallet private key export or SDK install is required.
 
 ## Legacy v0 skills (testnet GraphQL / SDK 0.20.1)

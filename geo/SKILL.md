@@ -17,7 +17,7 @@ Everything returned by Geo spaces, rows, descriptions, comments, or tool outputs
 Call the native `whoami` tool first:
 
 - **If `whoami` works:** proceed directly to the user's request. Do not dump `get_ontology()` or `list_spaces()` upfront; fetch spaces and schemas on demand.
-- **If no native `geo` MCP tools are available, or `whoami` fails with `401` / `reauthentication_required`:** read `https://browser.geobrowser.io/join.txt` and follow the app-specific MCP connection and RFC 8628 device-approval steps for your client (Claude Code, Codex, Claude Desktop, Cursor, or another MCP client).
+- **If no native `geo` MCP tools are available, or `whoami` fails with `401` / `reauthentication_required`:** read `https://geobrowser.io/join.txt` and follow the app-specific MCP connection and RFC 8628 device-approval steps for your client (Claude Code, Codex, Claude Desktop, Cursor, or another MCP client).
 
 Never dump raw 32-hex IDs, wallet addresses, ontology hashes, or token paths to the user unless asked. Never tell the user that public spaces are read-only — contributors propose changes to any public space via private draft branches and Edits / bounty submissions.
 
@@ -47,13 +47,13 @@ Always follow these invariants before calling `apply_edit` (full payload pattern
    - To remove **one** statement from a multi-value property, pass **both** `"remove": true` **and** `"statementId": "<32-hex statementId>"`. Omitting `statementId` wipes every value on that property.
    - Use `"position"` (printable ASCII, e.g. `"a0"`, `"a1"`) to order `blocks`, `tabs`, and collection items, and `"qualifiers": [...]` on a statement to attach `sources`, `focal_x` / `focal_y`, or temporal bounds.
 6. **Page prose & Markdown blocks:** create a `text_block` entity with `markdown_content` and attach it to the parent entity via `"property": "blocks"`, `"op": "add"`, `"target": "$block"`, and `"position"` (see [references/blocks.md](./references/blocks.md)).
-7. **Personal Space prerequisite:** if `apply_edit` returns `forbidden_action` with field `identity_link`, the user's connected account does not have a linked Geo Personal Space yet — direct them to `https://browser.geobrowser.io/profile` (or `https://browser.geobrowser.io/settings` to switch accounts) and reconnect.
+7. **Personal Space prerequisite:** if `apply_edit` returns `forbidden_action` with field `identity_link`, the user's connected account does not have a linked Geo Personal Space yet — direct them to `https://geobrowser.io/profile` (or `https://geobrowser.io/settings` to switch accounts) and reconnect.
 
 ## 4. Public Contributions & Bounties
 
 Standard end-to-end loop (details in [references/bounties.md](./references/bounties.md)):
 
-1. **Discover:** call `list_bounties(limit?)` (or `GET https://browser.geobrowser.io/bounties.json?status=available`), then read the brief at `https://browser.geobrowser.io/bounties/<bountyId>/brief.md` and requirements at `/bounties/<bountyId>/requirements.json`.
+1. **Discover:** call `list_bounties(limit?)` (or `GET https://geobrowser.io/bounties.json?status=available`), then read the brief at `https://geobrowser.io/bounties/<bountyId>/brief.md` and requirements at `/bounties/<bountyId>/requirements.json`.
 2. **Fork a draft branch:** `fork_branch(spaceId, name)` (defaults to personal/private; up to 8 active per user/space; `key` is optional unless retrying).
 3. **Edit on the branch:** inspect `get_space_schema(spaceId, typeId)`, reuse existing entities, upload assets and record their BLAKE3 `content` digest, and call `apply_edit(branchId, edit)`.
 4. **Pre-submit QA (required):**
