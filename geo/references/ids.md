@@ -9,7 +9,7 @@ Authoritative 32-hex UUIDv4 lookup tables for GRC-20 system spaces, protocol ato
 | Pin        | Space        | 32-hex SpaceId                     | Baseline `VersionSeq` | Role                                                                                           |
 | ---------- | ------------ | ---------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
 | `ontology` | Geo Ontology | `666b6cf365e248329359cb7393cca449` | `>= 752`              | Canonical Geo Ontology (`sys.SchemaImport` target; pin current `headSeq` from `list_versions`) |
-| `root`     | Geo Root     | `c7ee0fa57d6d47149ac19499cfaf8e6d` | —                     | Active public Space hierarchy root                                                             |
+| `root`     | Geo Root     | `a19c345ab9866679b001d7d2138d88a1` | —                     | Active public Space hierarchy root                                                             |
 | `media`    | Media        | `35181ffd9c0f4283b5b1a120d5526eb2` | —                     | Shared deduplicated home for public content-addressed assets                                   |
 | `bounties` | Geo Bounties | `aa04004b900b484cb095ec53614ed5f0` | —                     | Canonical Geo Bounties review workspace                                                        |
 
